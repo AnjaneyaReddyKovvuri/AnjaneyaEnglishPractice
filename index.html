@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Word Lab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a3182f">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -108,6 +112,8 @@ label{font-weight:600;display:block;margin:10px 0 4px}
 .stats b{display:block;font:700 28px/1.1 Literata,Georgia,serif}
 .sync{font-size:13px;opacity:.88;margin-top:4px}
 footer{color:var(--mut);font-size:14px}
+.inst{background:#fff;color:#a3182f;border-color:#fff}
+.inst:hover{background:#fbe9ec}
 .de{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .deh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .deh b{font:700 22px/1.2 Literata,Georgia,serif}
@@ -121,6 +127,7 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
 <header class="band"><div class="wrap">
   <div><h1>Word Lab</h1><p>Learn precise English words, with German alongside, then prove it by using them.</p><div class="sync" id="sync">Progress saved in this browser</div></div>
   <div class="figs" id="figs"></div>
+  <button id="install" class="inst" hidden>Install app</button>
 </div></header>
 <nav aria-label="Sections"><div class="wrap" id="tabs">
   <a href="#review">Review</a><a href="#quiz">Quiz</a><a href="#use">Use it</a><a href="#bank">Word bank</a><a href="#progress">Progress</a>
@@ -409,6 +416,15 @@ window.addEventListener('hashchange',route);
 $('u-check').onclick=check;$('u-next').onclick=pickUse;$('u-say').onclick=()=>uw&&say(uw.w);
 if(APP)syncEl.textContent='Progress saved on this phone';
 useMode();all_();syncPhone();
+
+/* ---------- installable web app (not inside the Android app or Claude) ---------- */
+let instEv=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!standalone())$('install').hidden=false});
+window.addEventListener('appinstalled',()=>{instEv=null;$('install').hidden=true});
+$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true};
+if(!window.AndroidApp&&'serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname)){
+  try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 
 /* ---------- capabilities: account sync, Claude, voice ---------- */
 if(window.claude&&window.claude.use){
