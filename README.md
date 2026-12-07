@@ -16,6 +16,8 @@ It works as an Android app and as a web page.
 - **Word bank**: 138 advanced words with definition, example, synonyms and a usage note (e.g. *specious* vs. *spurious*).
   Search, filter by theme or stage, and add your own words.
 - **Progress**: every word coloured by mastery, reviews over the last 30 days, streak, and new-words-per-day setting.
+- **German alongside**: every word has its German equivalent (nouns with der/die/das) and a German version of the
+  example sentence, with German pronunciation. Quizzes add English ↔ German questions. Turn it off in **Progress**.
 - **Say it**: pronounces words with the phone's text-to-speech voice.
 - **Daily reminder** (Android): a notification at the time you choose (default 19:00) saying how many words are due
   and roughly how long it will take. It stays quiet on days with nothing to do, and survives a phone restart.
@@ -37,7 +39,7 @@ app/                  Android wrapper: a WebView that serves web/ from bundled a
 ```
 
 To add words, edit `web/words.js` (fields: `w` word, `p` part of speech, `d` definition, `e` example,
-`s` synonyms, `n` usage note, `t` theme).
+`s` synonyms, `n` usage note, `t` theme, `g` German word, `ge` German example).
 
 ## Build locally
 

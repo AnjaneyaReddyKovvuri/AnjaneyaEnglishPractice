@@ -152,7 +152,21 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public boolean speak(String text) {
+            return speakIn(text, "en");
+        }
+
+        /** Speak in English ("en") or German ("de"). Returns false if that voice is unavailable. */
+        @JavascriptInterface
+        public boolean speakIn(String text, String lang) {
             if (!ttsReady || text == null) return false;
+            int r;
+            if ("de".equals(lang)) {
+                r = tts.setLanguage(Locale.GERMANY);
+            } else {
+                r = tts.setLanguage(Locale.UK);
+                if (r < 0) r = tts.setLanguage(Locale.US);
+            }
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return false;
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wordlab");
             return true;
         }
