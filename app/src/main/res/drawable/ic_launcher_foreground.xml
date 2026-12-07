@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open book on the crimson cloth background -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M30,38 C38,35 46,35 52,40 L52,72 C46,68 38,68 30,70 Z" />
+    <path android:fillColor="#F4B9C2"
+        android:pathData="M56,40 C62,35 70,35 78,38 L78,70 C70,68 62,68 56,72 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55"
+        android:pathData="M36,46 L47,45.5 L47,47.5 L36,48 Z M36,52 L47,51.5 L47,53.5 L36,54 Z M36,58 L44,57.6 L44,59.6 L36,60 Z" />
+</vector>

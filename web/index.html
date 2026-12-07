@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, calm and precise
+   IDEA a pocket dictionary: crimson cloth binding, entries set like a lexicographer's page
+   PICTURE the live dictionary entry card being studied; on Progress, a grid of every word coloured by mastery
+   COLOUR white paper, near-black ink, crimson binding band, cobalt for actions; mastery is a crimson ramp
+   TYPE Literata for headwords + Public Sans for text
+   LAYOUT laptop: crimson band with title and today's figures, tabs, card left and session panel right; phone: band, card, buttons, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1c1820,#f1ecef);--mut:light-dark(#625a63,#b3a9b2);--line:light-dark(#e4dfe3,#332c35);--soft:light-dark(#f7f4f6,#1d1820);--band:light-dark(#a3182f,#6e1022);--bink:#fff;--act:light-dark(#1f4fd1,#9cb3ff);--ok:light-dark(#1d7a4a,#7fd6a4);--bad:light-dark(#b3261e,#ff9a91);--s0:light-dark(#ece7eb,#2a242c);--s1:light-dark(#f4b9c2,#5d2a35);--s2:light-dark(#d9506a,#a33b52);--s3:light-dark(#a3182f,#e0627a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--bink)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0}
+header p{margin:6px 0 0;opacity:.88}
+.figs{display:flex;flex-wrap:wrap;gap:8px 28px}
+.fg b{display:block;font:700 30px/1 Literata,Georgia,serif;white-space:nowrap}
+.fg span{font-size:13px;opacity:.88}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:14px 14px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--band)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+main .view{display:none}main .view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.entry{border:1px solid var(--line);border-radius:14px;padding:clamp(22px,4vw,44px);background:var(--bg);min-height:360px;display:flex;flex-direction:column;gap:14px}
+.hw{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px}
+.hw h2{font:700 clamp(38px,7vw,64px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+.pos{font:italic 500 19px Literata,Georgia,serif;color:var(--band)}
+:root[data-theme=dark] .pos{color:var(--s3)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pos{color:var(--s3)}}
+.def{font:500 21px/1.45 Literata,Georgia,serif;margin:0}
+.ex{margin:0;padding-left:14px;border-left:2px solid var(--s1);color:var(--mut);font-style:italic}
+.ex mark{background:none;color:var(--ink);font-weight:700;font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:14px;background:var(--soft)}
+.note{font-size:15px;color:var(--mut);margin:0}
+.note b{color:var(--ink)}
+.hint{color:var(--mut);margin:auto 0 0}
+.back{display:none;flex-direction:column;gap:14px;animation:rise .25s ease-out}
+.entry.open .back{display:flex}.entry.open .hint{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.back{animation:none}}
+button,.btn{font:600 16px "Public Sans",system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button.pri{background:var(--act);border-color:var(--act);color:var(--bg)}
+button.pri:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:default}
+.ico{min-width:44px;padding:8px 12px;font-size:14px}
+.rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.rate button{display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.rate small{font-weight:400;color:var(--mut);font-size:13px}
+.rate .r0{border-color:var(--bad)}.rate .r3{border-color:var(--ok)}
+.panel{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--soft)}
+.panel h3,.sec h3{font:700 19px/1.2 Literata,Georgia,serif;margin:0 0 10px}
+.meter{height:10px;border-radius:99px;background:var(--s0);overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--band)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.mut{color:var(--mut);font-size:14px}
+.done{text-align:center;justify-content:center;align-items:center}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opts button{text-align:left;font-weight:400;padding:14px 16px}
+.opts button.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.opts button.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.q{font:500 22px/1.45 Literata,Georgia,serif;margin:0}
+textarea,input,select{font:16px "Public Sans",system-ui,sans-serif;width:100%;padding:12px;border-radius:10px;border:1px solid var(--mut);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+label{font-weight:600;display:block;margin:10px 0 4px}
+.fb{border-radius:12px;padding:16px;background:var(--soft);border:1px solid var(--line)}
+.fb.good{border-color:var(--ok)}.fb.meh{border-color:var(--s2)}.fb.bad{border-color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tools input{flex:1 1 220px;width:auto}.tools select{flex:0 1 180px;width:auto}
+.list{border-top:1px solid var(--line)}
+.li{border-bottom:1px solid var(--line)}
+.li summary{display:grid;grid-template-columns:12px minmax(8em,auto) minmax(0,1fr);gap:12px;align-items:baseline;padding:12px 4px;cursor:pointer;list-style:none}
+.li summary::-webkit-details-marker{display:none}
+.li summary b{font:700 18px Literata,Georgia,serif}
+.li summary span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .body{padding:0 4px 16px 28px;display:flex;flex-direction:column;gap:10px}
+.dot{width:12px;height:12px;border-radius:3px;align-self:center}
+@media(max-width:600px){.li summary{grid-template-columns:12px minmax(0,1fr)}.li summary span{grid-column:2}}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(16px,1fr));gap:4px}
+.cells i{aspect-ratio:1;border-radius:3px;display:block}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;font-size:14px;color:var(--mut)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.bars{display:flex;align-items:end;gap:3px;height:140px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;background:var(--band);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars i.z{background:var(--s0)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+.sec{margin-top:32px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:20px}
+.stats div{border:1px solid var(--line);border-radius:12px;padding:14px}
+.stats b{display:block;font:700 28px/1.1 Literata,Georgia,serif}
+.sync{font-size:13px;opacity:.88;margin-top:4px}
+footer{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Word Lab</h1><p>Learn precise words, then prove it by using them.</p><div class="sync" id="sync">Progress saved in this browser</div></div>
+  <div class="figs" id="figs"></div>
+</div></header>
+<nav aria-label="Sections"><div class="wrap" id="tabs">
+  <a href="#review">Review</a><a href="#quiz">Quiz</a><a href="#use">Use it</a><a href="#bank">Word bank</a><a href="#progress">Progress</a>
+</div></nav>
+<main class="band"><div class="wrap">
+  <section class="view" id="v-review"><div class="grid">
+    <div><div class="entry" id="card"></div><div class="rate" id="rate" hidden></div></div>
+    <aside class="panel" id="side"></aside>
+  </div></section>
+
+  <section class="view" id="v-quiz"><div class="grid">
+    <div class="entry" id="quizbox"></div>
+    <aside class="panel" id="quizside"></aside>
+  </div></section>
+
+  <section class="view" id="v-use"><div class="grid">
+    <div class="entry" id="usebox">
+      <div class="hw"><h2 id="u-word"></h2><span class="pos" id="u-pos"></span><button class="ico" id="u-say" aria-label="Pronounce">Say it</button></div>
+      <p class="def" id="u-def"></p>
+      <label for="u-text">Write your own sentence using this word</label>
+      <textarea id="u-text" placeholder="Make it about your own life or work: that is what makes it stick."></textarea>
+      <div class="acts"><button class="pri" id="u-check">Check my sentence</button><button id="u-next">Different word</button></div>
+      <div id="u-fb" aria-live="polite"></div>
+    </div>
+    <aside class="panel"><h3>Why this works</h3>
+      <p>Recognising a word is not the same as owning it. Writing a sentence about your own life forces you to recall the meaning, choose the right grammar around it and notice its tone.</p>
+      <p class="mut" id="u-mode"></p>
+      <h3 style="margin-top:18px">Your recent sentences</h3><div id="u-hist" class="mut">None yet.</div>
+    </aside>
+  </div></section>
+
+  <section class="view" id="v-bank">
+    <div class="tools">
+      <input id="b-q" type="search" placeholder="Search words or meanings" aria-label="Search">
+      <select id="b-t" aria-label="Theme"></select>
+      <select id="b-s" aria-label="Stage"><option value="">Any stage</option><option value="0">New</option><option value="1">Learning</option><option value="2">Familiar</option><option value="3">Mastered</option></select>
+    </div>
+    <p class="mut" id="b-count"></p>
+    <div class="list" id="b-list"></div>
+    <div class="sec two">
+      <form id="addf" class="panel">
+        <h3>Add a word you met</h3>
+        <p class="mut">Saw a word in a book or meeting? Add it and it joins your reviews.</p>
+        <label for="a-w">Word</label><input id="a-w" required autocomplete="off">
+        <div class="acts" style="margin-top:10px"><button type="button" id="a-ai">Fill in with Claude</button><span class="mut" id="a-st"></span></div>
+        <label for="a-p">Part of speech</label><input id="a-p" placeholder="adj, noun, verb">
+        <label for="a-d">Meaning</label><textarea id="a-d" required style="min-height:70px"></textarea>
+        <label for="a-e">Example sentence</label><input id="a-e">
+        <label for="a-s">Synonyms, comma separated</label><input id="a-s">
+        <label for="a-n">Usage note</label><input id="a-n">
+        <div class="acts" style="margin-top:14px"><button class="pri" type="submit">Add to my words</button></div>
+      </form>
+      <div class="panel"><h3>Keep and move your progress</h3>
+        <p class="mut">Copy a backup of your progress and custom words, or paste one to restore it.</p>
+        <textarea id="io" aria-label="Backup text"></textarea>
+        <div class="acts" style="margin-top:10px"><button id="io-copy">Copy backup</button><button id="io-load">Restore from text</button><button id="io-reset">Reset all progress</button></div>
+        <p class="mut" id="io-st" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-progress">
+    <div class="stats" id="p-stats"></div>
+    <div class="two">
+      <div><h3 class="q" style="font-size:19px;font-weight:700">Every word, by how well you know it</h3><p class="mut">Each square is one word. Hover or tap for its name.</p><div class="cells" id="p-cells"></div><div class="key" id="p-key"></div></div>
+      <div><h3 class="q" style="font-size:19px;font-weight:700">Reviews, last 30 days</h3><p class="mut" id="p-sum"></p><div class="bars" id="p-bars"></div><div class="axis"><span id="p-a0"></span><span>Today</span></div>
+        <div class="panel" style="margin-top:20px"><label for="p-new" style="margin-top:0">New words per day</label><select id="p-new"><option>5</option><option>10</option><option>15</option><option>20</option></select><p class="mut">Ten is a steady pace: about 300 new words in a month with reviews of 10 to 15 minutes a day.</p></div>
+      </div>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Reviews use spaced repetition: words you know well come back after weeks, words you miss come back today. Keys on Review: Space to reveal, 1 to 4 to rate.</div></footer>
+
+<script src="words.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(k,n)=>{const [y,m,d]=k.split('-').map(Number);return dkey(new Date(y,m-1,d+n))};
+const today=()=>dkey();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const BASE=(window.WORDS||[]);
+const KEY='wordlab-v1';
+const fresh=()=>({v:1,cards:{},custom:[],log:{},newDay:{d:'',n:0},quiz:{r:0,t:0},sent:[],newPer:10,updated:0});
+let S=fresh();
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S=Object.assign(fresh(),j)}catch(e){}
+const all=()=>BASE.concat(S.custom);
+const find=w=>all().find(x=>x.w===w);
+const stage=w=>{const c=S.cards[w];if(!c)return 0;if(c.iv<7)return 1;if(c.iv<21)return 2;return 3};
+const STG=['New','Learning','Familiar','Mastered'];
+
+let db=null,docRef=null,saveT=0;
+const syncEl=$('sync');
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(docRef){clearTimeout(saveT);saveT=setTimeout(async()=>{try{await docRef.set(JSON.parse(JSON.stringify(S)));syncEl.textContent='Progress saved to your Claude account'}catch(e){syncEl.textContent='Saved in this browser; account sync failed'}},1200)}}
+
+/* ---------- spaced repetition ---------- */
+function schedule(w,q){const t=today();let c=S.cards[w]||{ef:2.5,iv:0,reps:0,lapses:0,due:t};
+  if(q===0){c.reps=0;c.lapses++;c.iv=0;c.ef=Math.max(1.3,c.ef-.2);c.due=t}
+  else{if(q===1){c.iv=Math.max(1,Math.round(c.iv*1.2));c.ef=Math.max(1.3,c.ef-.15)}
+    else if(q===2){c.iv=c.reps===0?1:c.reps===1?3:Math.round(Math.max(c.iv,1)*c.ef)}
+    else{c.iv=c.reps===0?4:Math.round(Math.max(c.iv,1)*c.ef*1.3);c.ef+=.15}
+    c.reps++;c.due=addDays(t,c.iv)}
+  S.cards[w]=c;S.log[t]=(S.log[t]||0)+1}
+function preview(w,q){const c=S.cards[w]||{ef:2.5,iv:0,reps:0};if(q===0)return 'today';
+  const iv=q===1?Math.max(1,Math.round(c.iv*1.2)):q===2?(c.reps===0?1:c.reps===1?3:Math.round(Math.max(c.iv,1)*c.ef)):(c.reps===0?4:Math.round(Math.max(c.iv,1)*c.ef*1.3));
+  return iv<30?iv+(iv===1?' day':' days'):Math.round(iv/30)+' mo'}
+function newLeft(){if(S.newDay.d!==today())S.newDay={d:today(),n:0};return Math.max(0,S.newPer-S.newDay.n)}
+function queue(){const t=today();const due=all().filter(x=>S.cards[x.w]&&S.cards[x.w].due<=t).sort((a,b)=>S.cards[a.w].due.localeCompare(S.cards[b.w].due));
+  const nw=all().filter(x=>!S.cards[x.w]);const custom=nw.filter(x=>x.mine);const rest=nw.filter(x=>!x.mine);
+  return due.concat(custom.concat(rest).slice(0,newLeft()))}
+function streak(){let n=0,k=today();if(!S.log[k])k=addDays(k,-1);while(S.log[k]){n++;k=addDays(k,-1)}return n}
+
+/* ---------- header figures ---------- */
+function figs(){const q=queue();const m=all().filter(x=>stage(x.w)===3).length;const known=Object.keys(S.cards).length;
+  $('figs').innerHTML=[[q.length,'to review now'],[streak()+(streak()===1?' day':' days'),'streak'],[known+' / '+all().length,'words started'],[m,'mastered']].map(([b,s])=>`<div class="fg"><b>${esc(b)}</b><span>${s}</span></div>`).join('')}
+
+/* ---------- speech ---------- */
+let tts=null;
+const APP=window.AndroidApp||null;
+async function say(text){try{if(APP&&APP.speak(text))return}catch(e){}try{if(tts){await tts.speak(text,{language:'en'});return}}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- entry rendering ---------- */
+function exHtml(x){let re;try{re=new RegExp('\\b('+x.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').slice(0,Math.max(4,x.w.length-2))+'\\w*)','i')}catch(e){return esc(x.e||'')}
+  return esc(x.e||'').replace(re,'<mark>$1</mark>')}
+function backHtml(x){return `<p class="def">${esc(x.d)}</p>${x.e?`<p class="ex">${exHtml(x)}</p>`:''}
+  ${x.s&&x.s.length?`<div class="chips">${x.s.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>`:''}
+  ${x.n?`<p class="note"><b>Usage:</b> ${esc(x.n)}</p>`:''}`}
+
+/* ---------- review ---------- */
+let lastW='',cur=null,sess={done:0,start:0};
+function review(){const q=queue();const card=$('card'),rate=$('rate');if(!sess.start)sess.start=q.length;
+  if(!q.length){cur=null;rate.hidden=true;card.className='entry done';
+    card.innerHTML=`<h2 class="q" style="font-size:30px;font-weight:700">All caught up for today</h2><p class="mut">You reviewed ${S.log[today()]||0} cards today. Come back tomorrow, or keep the words warm another way.</p><div class="acts" style="justify-content:center"><a class="btn" href="#quiz" style="text-decoration:none">Take a quiz</a><a class="btn" href="#use" style="text-decoration:none">Write sentences</a><button id="more">Learn 5 more new words</button></div>`;
+    $('more').onclick=()=>{newLeft();S.newDay.n-=5;save();figs();review()};side();return}
+  cur=q.length>1&&q[0].w===lastW?q[1]:q[0];const st=stage(cur.w);card.className='entry';
+  card.innerHTML=`<div class="hw"><h2>${esc(cur.w)}</h2><span class="pos">${esc(cur.p)}</span><button class="ico" id="say" aria-label="Pronounce ${esc(cur.w)}">Say it</button></div>
+   <p class="mut">${st===0?'New word':'Review: '+STG[st].toLowerCase()} · ${esc(cur.t||'my words')}</p>
+   <p class="hint">Say the meaning to yourself, or use it in a sentence in your head. Then reveal.<br><br><button class="pri" id="reveal">Show meaning</button></p>
+   <div class="back">${backHtml(cur)}</div>`;
+  rate.hidden=true;
+  $('reveal').onclick=reveal;$('say').onclick=()=>say(cur.w);side()}
+function reveal(){if(!cur)return;$('card').classList.add('open');const r=$('rate');r.hidden=false;
+  r.innerHTML=['Forgot','Hard','Good','Easy'].map((l,i)=>`<button class="r${i}" data-q="${i}">${l}<small>${i+1} · ${preview(cur.w,i)}</small></button>`).join('');
+  r.querySelectorAll('button').forEach(b=>b.onclick=()=>rateIt(+b.dataset.q))}
+function rateIt(q){if(!cur)return;if(!S.cards[cur.w]){newLeft();S.newDay.n++}lastW=cur.w;schedule(cur.w,q);sess.done++;save();figs();review()}
+function side(){const q=queue();const tot=sess.done+q.length;const pct=tot?Math.round(sess.done/tot*100):100;
+  const nxt=q.slice(cur?1:0,6);
+  $('side').innerHTML=`<h3>Today's session</h3><div class="meter"><i style="width:${pct}%"></i></div><p class="mut">${sess.done} done, ${q.length} to go · ${newLeft()} new words left today</p>
+   <h3 style="margin-top:18px">Up next</h3>${nxt.length?nxt.map(x=>`<div class="row"><span>${esc(x.w)}</span><span class="mut">${STG[stage(x.w)]}</span></div>`).join(''):'<p class="mut">Nothing else queued.</p>'}
+   <h3 style="margin-top:18px">How to rate</h3><p class="mut">Forgot: it comes back today. Hard: you got there slowly. Good: you knew it. Easy: you could use it without thinking.</p>`}
+document.addEventListener('keydown',e=>{if(location.hash&&location.hash!=='#review')return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key===' '&&cur&&!$('card').classList.contains('open')){e.preventDefault();reveal()}
+  else if(/^[1-4]$/.test(e.key)&&!$('rate').hidden){rateIt(+e.key-1)}});
+
+/* ---------- quiz ---------- */
+let QZ=null;
+function pool(){const started=all().filter(x=>S.cards[x.w]);return started.length>=8?started:all()}
+function makeQ(){const p=pool();const x=p[Math.floor(Math.random()*p.length)];const others=shuffle(all().filter(o=>o.w!==x.w)).slice(0,3);
+  const kind=Math.floor(Math.random()*3);
+  if(kind===0||!x.e)return{x,ask:`Which meaning fits <b>${esc(x.w)}</b>?`,opts:shuffle([x,...others]).map(o=>({t:o.d,ok:o.w===x.w}))};
+  if(kind===1){let re=null;try{re=new RegExp(x.w.slice(0,Math.max(4,x.w.length-2)).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\w*','i')}catch(e){}if(re&&re.test(x.e))
+    return{x,ask:'Fill the gap: “'+esc(x.e.replace(re,'_____'))+'”',opts:shuffle([x,...others]).map(o=>({t:o.w,ok:o.w===x.w}))}}
+  const syn=(x.s||[])[0];if(!syn)return{x,ask:`Which meaning fits <b>${esc(x.w)}</b>?`,opts:shuffle([x,...others]).map(o=>({t:o.d,ok:o.w===x.w}))};
+  return{x,ask:`Which word is closest in meaning to <b>${esc(syn)}</b>?`,opts:shuffle([x,...others.filter(o=>!(o.s||[]).includes(syn))].slice(0,4)).map(o=>({t:o.w,ok:o.w===x.w}))}}
+function quizStart(){QZ={i:0,r:0,n:10,q:makeQ(),ans:null,miss:[]};quiz()}
+function quiz(){const b=$('quizbox');if(!QZ)return quizStart();
+  if(QZ.i>=QZ.n){b.innerHTML=`<h2 class="q" style="font-size:30px;font-weight:700">${QZ.r} out of ${QZ.n}</h2><p class="mut">${QZ.r>=9?'Excellent precision.':QZ.r>=6?'Solid. The misses are now back in today\'s reviews.':'Worth another pass: the misses are back in today\'s reviews.'}</p>
+    ${QZ.miss.length?`<h3 class="q" style="font-size:18px">Look again at</h3>${QZ.miss.map(x=>`<div class="row"><b>${esc(x.w)}</b><span class="mut">${esc(x.d)}</span></div>`).join('')}`:''}
+    <div class="acts"><button class="pri" id="qagain">New quiz</button></div>`;$('qagain').onclick=quizStart;qside();return}
+  const q=QZ.q;b.innerHTML=`<p class="mut">Question ${QZ.i+1} of ${QZ.n}</p><p class="q">${q.ask}</p><div class="opts">${q.opts.map((o,i)=>`<button data-i="${i}">${esc(o.t)}</button>`).join('')}</div><div id="qfb"></div>`;
+  b.querySelectorAll('.opts button').forEach(btn=>btn.onclick=()=>answer(+btn.dataset.i));qside()}
+function answer(i){const q=QZ.q;if(QZ.ans!=null)return;QZ.ans=i;const ok=q.opts[i].ok;
+  document.querySelectorAll('#quizbox .opts button').forEach((btn,j)=>{btn.disabled=true;if(q.opts[j].ok)btn.classList.add('right');else if(j===i)btn.classList.add('wrong')});
+  if(ok)QZ.r++;else{QZ.miss.push(q.x);if(S.cards[q.x.w])S.cards[q.x.w].due=today()}
+  S.quiz.t++;if(ok)S.quiz.r++;save();figs();
+  $('qfb').innerHTML=`<div class="fb ${ok?'good':'bad'}" style="margin-top:14px"><b>${ok?'Right.':'Not quite.'}</b> <b>${esc(q.x.w)}</b> (${esc(q.x.p)}): ${esc(q.x.d)}${q.x.n?`<p class="note" style="margin-top:6px">${esc(q.x.n)}</p>`:''}</div><div class="acts" style="margin-top:12px"><button class="pri" id="qnext">Next</button></div>`;
+  $('qnext').onclick=()=>{QZ.i++;QZ.q=makeQ();QZ.ans=null;quiz()};$('qnext').focus()}
+function qside(){const acc=S.quiz.t?Math.round(S.quiz.r/S.quiz.t*100):0;
+  $('quizside').innerHTML=`<h3>This round</h3><div class="meter"><i style="width:${QZ?QZ.i/QZ.n*100:0}%"></i></div><p class="mut">${QZ?QZ.r:0} right so far</p>
+  <h3 style="margin-top:18px">All quizzes</h3><p class="mut">${S.quiz.t} questions answered · ${acc}% correct</p>
+  <h3 style="margin-top:18px">Three kinds of question</h3><p class="mut">Meaning, fill the gap in a real sentence, and nearest synonym. Questions come from words you have started, so the quiz checks what you are learning.</p>`}
+
+/* ---------- use it ---------- */
+let sample=null,uw=null;
+function pickUse(){const p=all().filter(x=>stage(x.w)>=1&&stage(x.w)<3);const src=p.length?p:all();uw=src[Math.floor(Math.random()*src.length)];
+  $('u-word').textContent=uw.w;$('u-pos').textContent=uw.p;$('u-def').textContent=uw.d;$('u-text').value='';$('u-fb').innerHTML=''}
+function useMode(){$('u-mode').textContent=sample?'Claude reads your sentence and tells you if the word is used naturally.':'Feedback from Claude is not available here; compare your sentence with the example instead.'}
+function hist(){$('u-hist').innerHTML=S.sent.length?S.sent.slice(0,6).map(s=>`<div class="row" style="display:block"><b>${esc(s.w)}</b> <span class="mut">${esc(s.v||'')}</span><br>${esc(s.t)}</div>`).join(''):'None yet.'}
+async function check(){const t=$('u-text').value.trim();const fb=$('u-fb');if(!t){fb.innerHTML='<p class="mut">Write a sentence first.</p>';return}
+  if(!sample){fb.innerHTML=`<div class="fb"><b>Compare with the example:</b><p class="ex">${exHtml(uw)}</p>${uw.n?`<p class="note">${esc(uw.n)}</p>`:''}</div>`;S.sent.unshift({w:uw.w,t,v:''});save();hist();return}
+  const btn=$('u-check');btn.disabled=true;fb.innerHTML='<p class="mut">Claude is reading your sentence…</p>';
+  try{const r=await sample.json(`You coach an advanced, fluent English speaker who wants a richer vocabulary.
+Target word: "${uw.w}" (${uw.p}) meaning: ${uw.d}
+Usage note: ${uw.n||'none'}
+Their sentence: """${t}"""
+Judge whether the target word (or a form of it) is used correctly, naturally and with the right tone. Be specific and encouraging, not wordy.
+Reply with JSON only: {"verdict":"natural"|"awkward"|"incorrect","feedback":"1-2 sentences on what works or what is off","better":"their sentence improved, keeping their idea (repeat it unchanged if already natural)","alt":"one more short example sentence showing another common pattern or collocation"}`,{modelTier:'quick'});
+    const v=['natural','awkward','incorrect'].includes(r.verdict)?r.verdict:'awkward';
+    fb.innerHTML=`<div class="fb ${v==='natural'?'good':v==='awkward'?'meh':'bad'}"><b>${v==='natural'?'Natural and correct.':v==='awkward'?'Understandable, but a little off.':'Not quite right.'}</b><p>${esc(r.feedback)}</p>${r.better&&r.better!==t?`<p><b>Better:</b> ${esc(r.better)}</p>`:''}${r.alt?`<p class="mut"><b>Another pattern:</b> ${esc(r.alt)}</p>`:''}</div>`;
+    S.sent.unshift({w:uw.w,t,v});if(S.cards[uw.w]&&v==='incorrect')S.cards[uw.w].due=today();save();hist()}
+  catch(e){fb.innerHTML=`<p class="mut">${e&&e.code==='rate_limited'?'Too many checks in a row; wait a minute and try again.':'Could not reach Claude just now.'}</p>`;if(e&&e.code==='not_granted'){sample=null;useMode()}}
+  btn.disabled=false}
+
+/* ---------- word bank ---------- */
+function bank(){const q=$('b-q').value.trim().toLowerCase(),t=$('b-t').value,s=$('b-s').value;
+  const L=all().filter(x=>(!q||x.w.toLowerCase().includes(q)||x.d.toLowerCase().includes(q)||(x.s||[]).join(' ').toLowerCase().includes(q))&&(!t||(x.t||'my words')===t)&&(s===''||stage(x.w)===+s)).sort((a,b)=>a.w.localeCompare(b.w));
+  $('b-count').textContent=L.length+' of '+all().length+' words';
+  $('b-list').innerHTML=L.length?L.map(x=>{const c=S.cards[x.w];return `<details class="li"><summary><i class="dot" style="background:var(--s${stage(x.w)})" title="${STG[stage(x.w)]}"></i><b>${esc(x.w)}</b><span>${esc(x.d)}</span></summary><div class="body"><p class="mut">${esc(x.p)} · ${STG[stage(x.w)]}${c?' · next review '+esc(c.due):''}</p>${backHtml(x)}<div class="acts"><button data-say="${esc(x.w)}">Say it</button>${x.mine?`<button data-del="${esc(x.w)}">Remove my word</button>`:''}</div></div></details>`}).join(''):'<p class="mut" style="padding:16px 0">No words match. Try fewer filters, or add the word below.</p>'}
+$('b-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.say)say(b.dataset.say);
+  if(b.dataset.del){S.custom=S.custom.filter(x=>x.w!==b.dataset.del);delete S.cards[b.dataset.del];save();bank();figs()}});
+['b-q','b-t','b-s'].forEach(id=>$(id).addEventListener('input',bank));
+$('b-t').innerHTML='<option value="">All themes</option>'+[...new Set(all().map(x=>x.t||'my words').concat('my words'))].sort().map(t=>`<option>${esc(t)}</option>`).join('');
+$('a-ai').onclick=async()=>{const w=$('a-w').value.trim();const st=$('a-st');if(!w){st.textContent='Type a word first.';return}
+  if(!sample){st.textContent='Claude is not available here; fill the fields yourself.';return}
+  st.textContent='Writing the entry…';$('a-ai').disabled=true;
+  try{const r=await sample.json(`Write a concise learner's dictionary entry for the English word or phrase "${w}" for a fluent adult speaker. Reply with JSON only: {"p":"part of speech, short","d":"clear one-sentence definition","e":"natural modern example sentence using the word","s":["three","close","synonyms"],"n":"one short usage note: tone, common collocation, or a word it is confused with"}`,{modelTier:'quick'});
+    $('a-p').value=r.p||'';$('a-d').value=r.d||'';$('a-e').value=r.e||'';$('a-s').value=(r.s||[]).join(', ');$('a-n').value=r.n||'';st.textContent='Check it, then add.'}
+  catch(e){st.textContent='Could not reach Claude; fill the fields yourself.'}$('a-ai').disabled=false};
+$('addf').onsubmit=e=>{e.preventDefault();const w=$('a-w').value.trim().toLowerCase();if(!w||!$('a-d').value.trim())return;
+  if(find(w)){$('a-st').textContent='That word is already in your list.';return}
+  S.custom.push({w,p:$('a-p').value.trim()||'word',d:$('a-d').value.trim(),e:$('a-e').value.trim(),s:$('a-s').value.split(',').map(s=>s.trim()).filter(Boolean),n:$('a-n').value.trim(),t:'my words',mine:true});
+  save();e.target.reset();$('a-st').textContent='Added: it will appear in your next review.';bank();figs()};
+$('io-copy').onclick=async()=>{const t=JSON.stringify(S);$('io').value=t;if(APP){try{APP.copy(t);$('io-st').textContent='Backup copied.';return}catch(e){}}try{await navigator.clipboard.writeText(t);$('io-st').textContent='Backup copied.'}catch(e){$('io-st').textContent='Select the text above and copy it.'}};
+$('io-load').onclick=()=>{try{const j=JSON.parse($('io').value);if(j.v!==1||typeof j.cards!=='object')throw 0;S=Object.assign(fresh(),j);save();all_();$('io-st').textContent='Progress restored.'}catch(e){$('io-st').textContent='That text is not a Word Lab backup.'}};
+let armed=false;$('io-reset').onclick=()=>{if(!armed){armed=true;$('io-reset').textContent='Press again to erase everything';setTimeout(()=>{armed=false;$('io-reset').textContent='Reset all progress'},4000);return}
+  S=fresh();save();armed=false;$('io-reset').textContent='Reset all progress';sess={done:0,start:0};all_();$('io-st').textContent='Progress reset.'};
+
+/* ---------- progress ---------- */
+function progress(){const n=[0,0,0,0];all().forEach(x=>n[stage(x.w)]++);const tot=Object.values(S.log).reduce((a,b)=>a+b,0);
+  $('p-stats').innerHTML=[[n[3],'mastered (3+ weeks)'],[n[1]+n[2],'learning'],[n[0],'not started'],[streak(),'day streak'],[tot,'reviews in total']].map(([b,s])=>`<div><b>${b}</b><span class="mut">${s}</span></div>`).join('');
+  $('p-cells').innerHTML=all().slice().sort((a,b)=>stage(b.w)-stage(a.w)||a.w.localeCompare(b.w)).map(x=>`<i style="background:var(--s${stage(x.w)})" title="${esc(x.w)}: ${STG[stage(x.w)]}"></i>`).join('');
+  $('p-key').innerHTML=STG.map((s,i)=>`<span><i class="dot" style="background:var(--s${i})"></i>${s} ${n[i]}</span>`).join('');
+  const days=[...Array(30)].map((_,i)=>addDays(today(),i-29));const mx=Math.max(10,...days.map(d=>S.log[d]||0));const sum30=days.reduce((a,d)=>a+(S.log[d]||0),0);
+  $('p-bars').innerHTML=days.map(d=>{const v=S.log[d]||0;return `<i class="${v?'':'z'}" style="height:${Math.max(2,v/mx*100)}%" title="${d}: ${v} reviews"></i>`}).join('');
+  $('p-a0').textContent=days[0];$('p-sum').textContent=sum30+' reviews over 30 days, on '+days.filter(d=>S.log[d]).length+' days';$('p-new').value=String(S.newPer>20?20:S.newPer)}
+$('p-new').onchange=e=>{S.newPer=+e.target.value;save();figs()};
+
+/* ---------- routing ---------- */
+const V=['review','quiz','use','bank','progress'];
+function route(){const h=(location.hash||'#review').slice(1);const v=V.includes(h)?h:'review';
+  V.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='progress')progress()}
+function all_(){figs();route();hist()}
+window.addEventListener('hashchange',route);
+$('u-check').onclick=check;$('u-next').onclick=pickUse;$('u-say').onclick=()=>uw&&say(uw.w);
+if(APP)syncEl.textContent='Progress saved on this phone';
+useMode();all_();
+
+/* ---------- capabilities: account sync, Claude, voice ---------- */
+if(window.claude&&window.claude.use){
+  window.claude.use('sample').then(s=>{sample=s;useMode()}).catch(()=>{});
+  window.claude.use('tts').then(t=>{tts=t}).catch(()=>{});
+  Promise.all([window.claude.use('db'),window.claude.use('user')]).then(async([d,u])=>{if(!d||!u)return;db=d;
+    const timer=setTimeout(()=>{syncEl.textContent='Progress saved in this browser'},10000);
+    try{const id=await u.id();docRef=db.collection('data/users/'+id).doc('state');const r=await docRef.get();clearTimeout(timer);
+      const data=r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined?r.data:r);
+      if(data&&data.v===1&&(data.updated||0)>(S.updated||0)){S=Object.assign(fresh(),data);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all_()}
+      else if(S.updated)save();
+      syncEl.textContent='Progress saved to your Claude account'}
+    catch(e){clearTimeout(timer);docRef=null}}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
