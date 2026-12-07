@@ -3,6 +3,8 @@
 A vocabulary trainer for fluent English speakers who want a richer, more precise vocabulary.
 It works as an Android app and as a web page.
 
+**Open in a browser:** https://anjaneyareddykovvuri.github.io/AnjaneyaEnglishPractice/ (progress is kept in that browser).
+
 ## What it does
 
 - **Review**: flashcards with spaced repetition (SM-2 style). Rate each word Forgot / Hard / Good / Easy;
