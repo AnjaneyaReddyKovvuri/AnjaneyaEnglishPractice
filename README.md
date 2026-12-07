@@ -15,6 +15,9 @@ It works as an Android app and as a web page.
   Search, filter by theme or stage, and add your own words.
 - **Progress**: every word coloured by mastery, reviews over the last 30 days, streak, and new-words-per-day setting.
 - **Say it**: pronounces words with the phone's text-to-speech voice.
+- **Daily reminder** (Android): a notification at the time you choose (default 19:00) saying how many words are due
+  and roughly how long it will take. It stays quiet on days with nothing to do, and survives a phone restart.
+  Set it in **Progress → Daily reminder**.
 
 Progress is stored on the device. Use **Word bank → Copy backup / Restore** to move it between devices.
 

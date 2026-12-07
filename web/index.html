@@ -108,6 +108,8 @@ label{font-weight:600;display:block;margin:10px 0 4px}
 .stats b{display:block;font:700 28px/1.1 Literata,Georgia,serif}
 .sync{font-size:13px;opacity:.88;margin-top:4px}
 footer{color:var(--mut);font-size:14px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--band)}
 </style>
 </head>
 <body>
@@ -181,6 +183,12 @@ footer{color:var(--mut);font-size:14px}
       <div><h3 class="q" style="font-size:19px;font-weight:700">Every word, by how well you know it</h3><p class="mut">Each square is one word. Hover or tap for its name.</p><div class="cells" id="p-cells"></div><div class="key" id="p-key"></div></div>
       <div><h3 class="q" style="font-size:19px;font-weight:700">Reviews, last 30 days</h3><p class="mut" id="p-sum"></p><div class="bars" id="p-bars"></div><div class="axis"><span id="p-a0"></span><span>Today</span></div>
         <div class="panel" style="margin-top:20px"><label for="p-new" style="margin-top:0">New words per day</label><select id="p-new"><option>5</option><option>10</option><option>15</option><option>20</option></select><p class="mut">Ten is a steady pace: about 300 new words in a month with reviews of 10 to 15 minutes a day.</p></div>
+        <div class="panel" id="rem" style="margin-top:20px" hidden><h3>Daily reminder</h3>
+          <label class="chk" for="r-on"><input type="checkbox" id="r-on"> Remind me to review</label>
+          <label for="r-time">Time</label><input type="time" id="r-time" value="19:00" style="max-width:12em">
+          <p class="mut" id="r-st" aria-live="polite"></p>
+          <div class="acts"><button id="r-test">Send a test reminder</button></div>
+        </div>
       </div>
     </div>
   </section>
@@ -209,7 +217,7 @@ const STG=['New','Learning','Familiar','Mastered'];
 
 let db=null,docRef=null,saveT=0;
 const syncEl=$('sync');
-function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncPhone();
   if(docRef){clearTimeout(saveT);saveT=setTimeout(async()=>{try{await docRef.set(JSON.parse(JSON.stringify(S)));syncEl.textContent='Progress saved to your Claude account'}catch(e){syncEl.textContent='Saved in this browser; account sync failed'}},1200)}}
 
 /* ---------- spaced repetition ---------- */
@@ -355,17 +363,29 @@ function progress(){const n=[0,0,0,0];all().forEach(x=>n[stage(x.w)]++);const to
   $('p-a0').textContent=days[0];$('p-sum').textContent=sum30+' reviews over 30 days, on '+days.filter(d=>S.log[d]).length+' days';$('p-new').value=String(S.newPer>20?20:S.newPer)}
 $('p-new').onchange=e=>{S.newPer=+e.target.value;save();figs()};
 
+/* ---------- phone reminders (Android app only) ---------- */
+function syncPhone(){if(!window.AndroidApp||!window.AndroidApp.syncSchedule)return;
+  const days=Object.keys(S.log).filter(k=>S.log[k]>0).sort();
+  try{window.AndroidApp.syncSchedule(JSON.stringify({due:Object.values(S.cards).map(c=>c.due),unstarted:all().filter(x=>!S.cards[x.w]).length,newPer:S.newPer,newDay:S.newDay.d,newUsed:S.newDay.n,last:days[days.length-1]||''}))}catch(e){}}
+function remUI(){const A=window.AndroidApp;if(!A||!A.getReminder)return;let r;try{r=JSON.parse(A.getReminder())}catch(e){return}
+  $('rem').hidden=false;$('r-on').checked=r.on;$('r-time').value=pad(r.hour)+':'+pad(r.min);$('r-time').disabled=!r.on;$('r-test').disabled=!r.on;
+  $('r-st').textContent=!r.on?'Reminders are off.':!r.allowed?'Notifications are blocked for Word Lab. Allow them in your phone settings to get reminders.':'Every day at '+$('r-time').value+', only when words are due or new words are waiting.'}
+function remSet(){const [h,m]=($('r-time').value||'19:00').split(':').map(Number);try{window.AndroidApp.setReminder($('r-on').checked,h,m)}catch(e){}remUI()}
+window.onReminderChange=remUI;
+$('r-on').onchange=remSet;$('r-time').onchange=remSet;
+$('r-test').onclick=()=>{syncPhone();try{window.AndroidApp.testReminder()}catch(e){}$('r-st').textContent='Test sent: check your notifications. If none appeared, allow notifications for Word Lab in phone settings.'};
+
 /* ---------- routing ---------- */
 const V=['review','quiz','use','bank','progress'];
 function route(){const h=(location.hash||'#review').slice(1);const v=V.includes(h)?h:'review';
   V.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='progress')progress()}
+  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='progress'){progress();remUI()}}
 function all_(){figs();route();hist()}
 window.addEventListener('hashchange',route);
 $('u-check').onclick=check;$('u-next').onclick=pickUse;$('u-say').onclick=()=>uw&&say(uw.w);
 if(APP)syncEl.textContent='Progress saved on this phone';
-useMode();all_();
+useMode();all_();syncPhone();
 
 /* ---------- capabilities: account sync, Claude, voice ---------- */
 if(window.claude&&window.claude.use){

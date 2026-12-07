@@ -1,10 +1,12 @@
 package com.anjaneya.wordlab;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -30,6 +32,8 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
+    static final String EXTRA_VIEW = "view";
+    private static final int REQ_NOTIF = 7;
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady;
@@ -82,7 +86,48 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(HOME);
+        else web.loadUrl(HOME + viewHash(getIntent()));
+
+        // First launch: reminders default to on at 19:00, so ask for notification permission once.
+        Reminders.ensureChannel(this);
+        if (!Reminders.prefs(this).getBoolean("asked", false)) {
+            Reminders.prefs(this).edit().putBoolean("asked", true).apply();
+            Reminders.schedule(this);
+            askNotificationPermission();
+        }
+    }
+
+    private static String viewHash(Intent i) {
+        String v = i == null ? null : i.getStringExtra(EXTRA_VIEW);
+        return v != null && v.matches("[a-z]+") ? "#" + v : "";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String h = viewHash(intent);
+        if (!h.isEmpty() && web != null) web.evaluateJavascript("location.hash='" + h + "'", null);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Reminders.clear(this);
+    }
+
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_NOTIF && web != null) {
+            web.evaluateJavascript("window.onReminderChange&&window.onReminderChange()", null);
+        }
     }
 
     /** Keep content clear of the status and navigation bars (edge-to-edge on Android 15+). */
@@ -110,6 +155,28 @@ public class MainActivity extends Activity {
             if (!ttsReady || text == null) return false;
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wordlab");
             return true;
+        }
+
+        @JavascriptInterface
+        public String getReminder() {
+            return Reminders.settingsJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setReminder(boolean on, int hour, int min) {
+            if (hour < 0 || hour > 23 || min < 0 || min > 59) return;
+            Reminders.save(MainActivity.this, on, hour, min);
+            if (on) runOnUiThread(MainActivity.this::askNotificationPermission);
+        }
+
+        @JavascriptInterface
+        public void syncSchedule(String json) {
+            if (json != null && json.length() < 200_000) Reminders.saveSchedule(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public void testReminder() {
+            Reminders.show(MainActivity.this, true);
         }
 
         @JavascriptInterface
