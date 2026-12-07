@@ -13,8 +13,10 @@ It works as an Android app and as a web page.
   Missed words go back into today's reviews.
 - **Use it**: write your own sentence with a word. In the web version Claude grades it; in the app you compare it
   with the example sentence and usage note.
-- **Word bank**: 138 advanced words with definition, example, synonyms and a usage note (e.g. *specious* vs. *spurious*).
-  Search, filter by theme or stage, and add your own words.
+- **Word bank**: 615 words and phrases, each with definition, example, synonyms, a usage note and German.
+  Themes: work, communication, argument, thinking, character, emotion, description, change, quantity, time,
+  phrasal verbs, idioms (incl. Latin phrases like *de facto*) and commonly confused pairs (*affect/effect*,
+  *flaunt/flout*, *discreet/discrete*). Search, filter by theme or stage, and add your own words.
 - **Progress**: every word coloured by mastery, reviews over the last 30 days, streak, and new-words-per-day setting.
 - **German alongside**: every word has its German equivalent (nouns with der/die/das) and a German version of the
   example sentence, with German pronunciation. Quizzes add English ↔ German questions. Turn it off in **Progress**.
