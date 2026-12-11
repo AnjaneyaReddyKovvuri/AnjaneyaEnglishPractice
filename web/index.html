@@ -114,6 +114,21 @@ label{font-weight:600;display:block;margin:10px 0 4px}
 footer{color:var(--mut);font-size:14px}
 .inst{background:#fff;color:#a3182f;border-color:#fff}
 .inst:hover{background:#fbe9ec}
+.deck{display:flex;border:1px solid rgba(255,255,255,.7);border-radius:10px;overflow:hidden;align-self:center}
+.deck button{background:transparent;color:#fff;border:0;border-radius:0;min-height:44px;padding:8px 16px}
+.deck button[aria-pressed=true]{background:#fff;color:#a3182f}
+.lv{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.lv button{min-width:64px}.lv button small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.lv button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}.lv button[aria-pressed=true] small{color:#fff;opacity:.85}
+.gt{overflow-x:auto}.gt table{border-collapse:collapse;width:100%;font-size:15px}
+.gt th,.gt td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}.gt th{background:var(--soft);font-weight:700}
+.gr{margin:0;padding-left:20px;display:grid;gap:6px}
+.gex{display:grid;gap:10px}.gex div{border-left:3px solid var(--s1);padding-left:12px}.gex b{font-weight:600}.gex span{display:block;color:var(--mut);font-size:15px}
+.gex button{min-height:32px;padding:2px 10px;font-size:13px;margin-left:8px}
+.gq{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px}.gq p{margin:0}
+.glist{display:grid;gap:6px}.glist button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.glist button[aria-current=true]{border-color:var(--band);box-shadow:inset 4px 0 0 var(--band)}.glist .ok{color:var(--ok);font-weight:700}
+.entry h3.q{font-size:19px;font-weight:700;margin-top:8px}
 .de{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .deh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .deh b{font:700 22px/1.2 Literata,Georgia,serif}
@@ -125,12 +140,13 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div><h1>Word Lab</h1><p>Learn precise English words, with German alongside, then prove it by using them.</p><div class="sync" id="sync">Progress saved in this browser</div></div>
+  <div><h1>Word Lab</h1><p id="sub">Learn precise English words, with German alongside, then prove it by using them.</p><div class="sync" id="sync">Progress saved in this browser</div></div>
+  <div class="deck" role="group" aria-label="Deck"><button data-deck="en">English</button><button data-deck="de" lang="de">Deutsch</button></div>
   <div class="figs" id="figs"></div>
   <button id="install" class="inst" hidden>Install app</button>
 </div></header>
 <nav aria-label="Sections"><div class="wrap" id="tabs">
-  <a href="#review">Review</a><a href="#quiz">Quiz</a><a href="#use">Use it</a><a href="#bank">Word bank</a><a href="#progress">Progress</a>
+  <a href="#review">Review</a><a href="#quiz">Quiz</a><a href="#use">Use it</a><a href="#bank">Word bank</a><a href="#grammar">Grammar</a><a href="#progress">Progress</a>
 </div></nav>
 <main class="band"><div class="wrap">
   <section class="view" id="v-review"><div class="grid">
@@ -191,6 +207,11 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
     </div>
   </section>
 
+  <section class="view" id="v-grammar">
+    <div class="lv" id="g-lv" role="group" aria-label="Level"></div>
+    <div class="grid"><article class="entry" id="g-topic" lang="en"></article><aside class="panel" id="g-side"></aside></div>
+  </section>
+
   <section class="view" id="v-progress">
     <div class="stats" id="p-stats"></div>
     <div class="two">
@@ -211,6 +232,8 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
 <footer class="band"><div class="wrap">Reviews use spaced repetition: words you know well come back after weeks, words you miss come back today. Keys on Review: Space to reveal, 1 to 4 to rate.</div></footer>
 
 <script src="words.js"></script>
+<script src="words-de.js"></script>
+<script src="grammar-de.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -221,12 +244,17 @@ const addDays=(k,n)=>{const [y,m,d]=k.split('-').map(Number);return dkey(new Dat
 const today=()=>dkey();
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const BASE=(window.WORDS||[]);
+const BASE_DE=(window.DE_WORDS||[]);BASE_DE.forEach(x=>x.lang='de');
 const KEY='wordlab-v1';
-const fresh=()=>({v:1,cards:{},custom:[],log:{},newDay:{d:'',n:0},quiz:{r:0,t:0},sent:[],newPer:10,de:true,updated:0});
+const fresh=()=>({v:1,deck:'en',gram:{},gLv:'A1',gCur:'',newDayDe:{d:'',n:0},cards:{},custom:[],log:{},newDay:{d:'',n:0},quiz:{r:0,t:0},sent:[],newPer:10,de:true,updated:0});
 const deOn=()=>S.de!==false;
 let S=fresh();
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S=Object.assign(fresh(),j)}catch(e){}
-const all=()=>BASE.concat(S.custom);
+const isDe=()=>S.deck==='de';
+const all=()=>isDe()?BASE_DE.concat(S.custom.filter(x=>x.lang==='de')):BASE.concat(S.custom.filter(x=>x.lang!=='de'));
+const ND=()=>{const k=isDe()?'newDayDe':'newDay';if(!S[k]||S[k].d!==today())S[k]={d:today(),n:0};return S[k]};
+const sayW=x=>say(x.w,x.lang==='de'?'de':'en');
+const bareKey=w=>w.replace(/^(der|die|das|ich|sich) /i,'').replace(/^sich /,'').toLowerCase();
 const find=w=>all().find(x=>x.w===w);
 const stage=w=>{const c=S.cards[w];if(!c)return 0;if(c.iv<7)return 1;if(c.iv<21)return 2;return 3};
 const STG=['New','Learning','Familiar','Mastered'];
@@ -247,14 +275,14 @@ function schedule(w,q){const t=today();let c=S.cards[w]||{ef:2.5,iv:0,reps:0,lap
 function preview(w,q){const c=S.cards[w]||{ef:2.5,iv:0,reps:0};if(q===0)return 'today';
   const iv=q===1?Math.max(1,Math.round(c.iv*1.2)):q===2?(c.reps===0?1:c.reps===1?3:Math.round(Math.max(c.iv,1)*c.ef)):(c.reps===0?4:Math.round(Math.max(c.iv,1)*c.ef*1.3));
   return iv<30?iv+(iv===1?' day':' days'):Math.round(iv/30)+' mo'}
-function newLeft(){if(S.newDay.d!==today())S.newDay={d:today(),n:0};return Math.max(0,S.newPer-S.newDay.n)}
+function newLeft(){return Math.max(0,S.newPer-ND().n)}
 function queue(){const t=today();const due=all().filter(x=>S.cards[x.w]&&S.cards[x.w].due<=t).sort((a,b)=>S.cards[a.w].due.localeCompare(S.cards[b.w].due));
   const nw=all().filter(x=>!S.cards[x.w]);const custom=nw.filter(x=>x.mine);const rest=nw.filter(x=>!x.mine);
   return due.concat(custom.concat(rest).slice(0,newLeft()))}
 function streak(){let n=0,k=today();if(!S.log[k])k=addDays(k,-1);while(S.log[k]){n++;k=addDays(k,-1)}return n}
 
 /* ---------- header figures ---------- */
-function figs(){const q=queue();const m=all().filter(x=>stage(x.w)===3).length;const known=Object.keys(S.cards).length;
+function figs(){const q=queue();const m=all().filter(x=>stage(x.w)===3).length;const known=all().filter(x=>S.cards[x.w]).length;
   $('figs').innerHTML=[[q.length,'to review now'],[streak()+(streak()===1?' day':' days'),'streak'],[known+' / '+all().length,'words started'],[m,'mastered']].map(([b,s])=>`<div class="fg"><b>${esc(b)}</b><span>${s}</span></div>`).join('')}
 
 /* ---------- speech ---------- */
@@ -285,18 +313,18 @@ let lastW='',cur=null,sess={done:0,start:0};
 function review(){const q=queue();const card=$('card'),rate=$('rate');if(!sess.start)sess.start=q.length;
   if(!q.length){cur=null;rate.hidden=true;card.className='entry done';
     card.innerHTML=`<h2 class="q" style="font-size:30px;font-weight:700">All caught up for today</h2><p class="mut">You reviewed ${S.log[today()]||0} cards today. Come back tomorrow, or keep the words warm another way.</p><div class="acts" style="justify-content:center"><a class="btn" href="#quiz" style="text-decoration:none">Take a quiz</a><a class="btn" href="#use" style="text-decoration:none">Write sentences</a><button id="more">Learn 5 more new words</button></div>`;
-    $('more').onclick=()=>{newLeft();S.newDay.n-=5;save();figs();review()};side();return}
+    $('more').onclick=()=>{ND().n-=5;save();figs();review()};side();return}
   cur=q.length>1&&q[0].w===lastW?q[1]:q[0];const st=stage(cur.w);card.className='entry';
-  card.innerHTML=`<div class="hw"><h2>${esc(cur.w)}</h2><span class="pos">${esc(cur.p)}</span><button class="ico" id="say" aria-label="Pronounce ${esc(cur.w)}">Say it</button></div>
+  card.innerHTML=`<div class="hw"><h2${cur.lang==='de'?' lang="de"':''}>${esc(cur.w)}</h2><span class="pos">${esc(cur.p)}</span><button class="ico" id="say" aria-label="Pronounce ${esc(cur.w)}">Say it</button></div>
    <p class="mut">${st===0?'New word':'Review: '+STG[st].toLowerCase()} · ${esc(cur.t||'my words')}</p>
    <p class="hint">Say the meaning to yourself, or use it in a sentence in your head. Then reveal.<br><br><button class="pri" id="reveal">Show meaning</button></p>
    <div class="back">${backHtml(cur)}</div>`;
   rate.hidden=true;
-  $('reveal').onclick=reveal;$('say').onclick=()=>say(cur.w);side()}
+  $('reveal').onclick=reveal;$('say').onclick=()=>sayW(cur);side()}
 function reveal(){if(!cur)return;$('card').classList.add('open');const r=$('rate');r.hidden=false;
   r.innerHTML=['Forgot','Hard','Good','Easy'].map((l,i)=>`<button class="r${i}" data-q="${i}">${l}<small>${i+1} · ${preview(cur.w,i)}</small></button>`).join('');
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>rateIt(+b.dataset.q))}
-function rateIt(q){if(!cur)return;if(!S.cards[cur.w]){newLeft();S.newDay.n++}lastW=cur.w;schedule(cur.w,q);sess.done++;save();figs();review()}
+function rateIt(q){if(!cur)return;if(!S.cards[cur.w]){ND().n++}lastW=cur.w;schedule(cur.w,q);sess.done++;save();figs();review()}
 function side(){const q=queue();const tot=sess.done+q.length;const pct=tot?Math.round(sess.done/tot*100):100;
   const nxt=q.slice(cur?1:0,6);
   $('side').innerHTML=`<h3>Today's session</h3><div class="meter"><i style="width:${pct}%"></i></div><p class="mut">${sess.done} done, ${q.length} to go · ${newLeft()} new words left today</p>
@@ -310,6 +338,9 @@ document.addEventListener('keydown',e=>{if(location.hash&&location.hash!=='#revi
 let QZ=null;
 function pool(){const started=all().filter(x=>S.cards[x.w]);return started.length>=8?started:all()}
 function makeQ(){const p=pool();const x=p[Math.floor(Math.random()*p.length)];const others=shuffle(all().filter(o=>o.w!==x.w)).slice(0,3);
+  if(x.lang==='de'){const same=all().filter(o=>o.w!==x.w&&o.p===x.p&&o.d!==x.d);const ot=shuffle(same.length>=3?same:all().filter(o=>o.w!==x.w)).slice(0,3);
+    if(Math.random()<.5)return{x,ask:`What does <b lang="de">${esc(x.w)}</b> mean?`,opts:shuffle([x,...ot]).map(o=>({t:o.d,ok:o.w===x.w}))};
+    return{x,ask:`Which German ${x.p==='sentence'?'sentence':'word'} means <b>${esc(x.d)}</b>?`,opts:shuffle([x,...ot]).map(o=>({t:o.w,ok:o.w===x.w}))}}
   const kind=Math.floor(Math.random()*(deOn()&&x.g?5:3));
   if(kind>=3){const og=shuffle(all().filter(o=>o.w!==x.w&&o.g&&o.g!==x.g)).slice(0,3);
     if(og.length===3){if(kind===3)return{x,ask:`What is <b>${esc(x.w)}</b> in German?`,opts:shuffle([x,...og]).map(o=>({t:o.g,ok:o.w===x.w}))};
@@ -335,18 +366,22 @@ function answer(i){const q=QZ.q;if(QZ.ans!=null)return;QZ.ans=i;const ok=q.opts[
 function qside(){const acc=S.quiz.t?Math.round(S.quiz.r/S.quiz.t*100):0;
   $('quizside').innerHTML=`<h3>This round</h3><div class="meter"><i style="width:${QZ?QZ.i/QZ.n*100:0}%"></i></div><p class="mut">${QZ?QZ.r:0} right so far</p>
   <h3 style="margin-top:18px">All quizzes</h3><p class="mut">${S.quiz.t} questions answered · ${acc}% correct</p>
-  <h3 style="margin-top:18px">Three kinds of question</h3><p class="mut">Meaning, fill the gap in a real sentence, and nearest synonym. Questions come from words you have started, so the quiz checks what you are learning.</p>`}
+  ${isDe()?'<h3 style="margin-top:18px">Two kinds of question</h3><p class="mut">What a German word means, and which German word fits an English meaning. Questions come from words you have started, so the quiz checks what you are learning.</p>':'<h3 style="margin-top:18px">Three kinds of question</h3><p class="mut">Meaning, fill the gap in a real sentence, and nearest synonym. Questions come from words you have started, so the quiz checks what you are learning.</p>'}`}
 
 /* ---------- use it ---------- */
 let sample=null,uw=null;
 function pickUse(){const p=all().filter(x=>stage(x.w)>=1&&stage(x.w)<3);const src=p.length?p:all();uw=src[Math.floor(Math.random()*src.length)];
-  $('u-word').textContent=uw.w;$('u-pos').textContent=uw.p;$('u-def').textContent=uw.d;$('u-de').textContent=deOn()&&uw.g?'Deutsch: '+uw.g:'';$('u-text').value='';$('u-fb').innerHTML=''}
+  $('u-word').textContent=uw.w;$('u-word').lang=uw.lang==='de'?'de':'en';$('u-pos').textContent=uw.p;$('u-def').textContent=uw.d;$('u-de').textContent=deOn()&&uw.g?'Deutsch: '+uw.g:'';$('u-text').value='';$('u-fb').innerHTML=''}
 function useMode(){$('u-mode').textContent=sample?'Claude reads your sentence and tells you if the word is used naturally.':'Feedback from Claude is not available here; compare your sentence with the example instead.'}
 function hist(){$('u-hist').innerHTML=S.sent.length?S.sent.slice(0,6).map(s=>`<div class="row" style="display:block"><b>${esc(s.w)}</b> <span class="mut">${esc(s.v||'')}</span><br>${esc(s.t)}</div>`).join(''):'None yet.'}
 async function check(){const t=$('u-text').value.trim();const fb=$('u-fb');if(!t){fb.innerHTML='<p class="mut">Write a sentence first.</p>';return}
-  if(!sample){fb.innerHTML=`<div class="fb"><b>Compare with the example:</b><p class="ex">${exHtml(uw)}</p>${uw.n?`<p class="note">${esc(uw.n)}</p>`:''}</div>`;S.sent.unshift({w:uw.w,t,v:''});save();hist();return}
+  if(!sample){fb.innerHTML=uw.e?`<div class="fb"><b>Compare with the example:</b><p class="ex">${exHtml(uw)}</p>${uw.n?`<p class="note">${esc(uw.n)}</p>`:''}</div>`:`<div class="fb"><b>Saved.</b><p class="mut">Feedback from Claude is not available here, so check your sentence against the meaning: ${esc(uw.d)}</p></div>`;S.sent.unshift({w:uw.w,t,v:''});save();hist();return}
   const btn=$('u-check');btn.disabled=true;fb.innerHTML='<p class="mut">Claude is reading your sentence…</p>';
-  try{const r=await sample.json(`You coach an advanced, fluent English speaker who wants a richer vocabulary.
+  try{const r=await sample.json(uw.lang==='de'?`You coach an English speaker who is learning German.
+Target German word or phrase: "${uw.w}" (${uw.p}) meaning: ${uw.d}
+Their German sentence: """${t}"""
+Judge whether the target word (or a correct inflected form of it) is used correctly and naturally, and whether the German grammar around it (case, gender, verb position) is right. Explain in simple English, be specific and encouraging, not wordy.
+Reply with JSON only: {"verdict":"natural"|"awkward"|"incorrect","feedback":"1-2 sentences in English on what works or what is off","better":"their German sentence corrected, keeping their idea (repeat it unchanged if already natural)","alt":"one more short German example sentence using the word, with its English translation in brackets"}`:`You coach an advanced, fluent English speaker who wants a richer vocabulary.
 Target word: "${uw.w}" (${uw.p}) meaning: ${uw.d}
 Usage note: ${uw.n||'none'}
 Their sentence: """${t}"""
@@ -360,22 +395,25 @@ Reply with JSON only: {"verdict":"natural"|"awkward"|"incorrect","feedback":"1-2
 
 /* ---------- word bank ---------- */
 function bank(){const q=$('b-q').value.trim().toLowerCase(),t=$('b-t').value,s=$('b-s').value;
-  const L=all().filter(x=>(!q||x.w.toLowerCase().includes(q)||x.d.toLowerCase().includes(q)||(x.g||'').toLowerCase().includes(q)||(x.s||[]).join(' ').toLowerCase().includes(q))&&(!t||(x.t||'my words')===t)&&(s===''||stage(x.w)===+s)).sort((a,b)=>a.w.localeCompare(b.w));
+  const L=all().filter(x=>(!q||x.w.toLowerCase().includes(q)||x.d.toLowerCase().includes(q)||(x.g||'').toLowerCase().includes(q)||(x.s||[]).join(' ').toLowerCase().includes(q))&&(!t||(x.t||'my words')===t)&&(s===''||stage(x.w)===+s)).sort((a,b)=>bareKey(a.w).localeCompare(bareKey(b.w),isDe()?'de':'en'));
   $('b-count').textContent=L.length+' of '+all().length+' words';
-  $('b-list').innerHTML=L.length?L.map(x=>{const c=S.cards[x.w];return `<details class="li"><summary><i class="dot" style="background:var(--s${stage(x.w)})" title="${STG[stage(x.w)]}"></i><b>${esc(x.w)}</b><span>${esc(x.d)}</span></summary><div class="body"><p class="mut">${esc(x.p)} · ${STG[stage(x.w)]}${c?' · next review '+esc(c.due):''}</p>${backHtml(x)}<div class="acts"><button data-say="${esc(x.w)}">Say it</button>${x.mine?`<button data-del="${esc(x.w)}">Remove my word</button>`:''}</div></div></details>`}).join(''):'<p class="mut" style="padding:16px 0">No words match. Try fewer filters, or add the word below.</p>'}
-$('b-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.say)say(b.dataset.say);
+  $('b-list').innerHTML=L.length?L.map(x=>{const c=S.cards[x.w];return `<details class="li"><summary><i class="dot" style="background:var(--s${stage(x.w)})" title="${STG[stage(x.w)]}"></i><b>${esc(x.w)}</b><span>${esc(x.d)}</span></summary><div class="body"><p class="mut">${esc(x.p)} · ${STG[stage(x.w)]}${c?' · next review '+esc(c.due):''}</p>${backHtml(x)}<div class="acts"><button data-say="${esc(x.w)}"${x.lang==='de'?' data-lang="de"':''}>Say it</button>${x.mine?`<button data-del="${esc(x.w)}">Remove my word</button>`:''}</div></div></details>`}).join(''):'<p class="mut" style="padding:16px 0">No words match. Try fewer filters, or add the word below.</p>'}
+$('b-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.say)say(b.dataset.say,b.dataset.lang);
   if(b.dataset.del){S.custom=S.custom.filter(x=>x.w!==b.dataset.del);delete S.cards[b.dataset.del];save();bank();figs()}});
 ['b-q','b-t','b-s'].forEach(id=>$(id).addEventListener('input',bank));
-$('b-t').innerHTML='<option value="">All themes</option>'+[...new Set(all().map(x=>x.t||'my words').concat('my words'))].sort().map(t=>`<option>${esc(t)}</option>`).join('');
+function themes(){const v=$('b-t').value;$('b-t').innerHTML='<option value="">All themes</option>'+[...new Set(all().map(x=>x.t||'my words').concat('my words'))].sort().map(t=>`<option>${esc(t)}</option>`).join('');$('b-t').value=[...$('b-t').options].some(o=>o.value===v)?v:''}
+themes();
 $('a-ai').onclick=async()=>{const w=$('a-w').value.trim();const st=$('a-st');if(!w){st.textContent='Type a word first.';return}
   if(!sample){st.textContent='Claude is not available here; fill the fields yourself.';return}
   st.textContent='Writing the entry…';$('a-ai').disabled=true;
-  try{const r=await sample.json(`Write a concise learner's dictionary entry for the English word or phrase "${w}" for a fluent adult speaker. Reply with JSON only: {"p":"part of speech, short","d":"clear one-sentence definition","e":"natural modern example sentence using the word","s":["three","close","synonyms"],"n":"one short usage note: tone, common collocation, or a word it is confused with","g":"closest German equivalent(s); nouns with der/die/das","ge":"the example sentence translated naturally into German"}`,{modelTier:'quick'});
+  try{if(isDe()){const r=await sample.json(`Write a concise learner's dictionary entry for the German word or phrase "${w}" for an English speaker learning German. Reply with JSON only: {"w":"the word as it should be learned: nouns with der/die/das","p":"part of speech, short","d":"English meaning(s), separated by ' / '","e":"a natural, simple German example sentence using the word","n":"one short note: plural, irregular forms, separable prefix, or the case it takes"}`,{modelTier:'quick'});
+      if(r.w)$('a-w').value=r.w;$('a-p').value=r.p||'';$('a-d').value=r.d||'';$('a-e').value=r.e||'';$('a-n').value=r.n||'';st.textContent='Check it, then add.';$('a-ai').disabled=false;return}
+    const r=await sample.json(`Write a concise learner's dictionary entry for the English word or phrase "${w}" for a fluent adult speaker. Reply with JSON only: {"p":"part of speech, short","d":"clear one-sentence definition","e":"natural modern example sentence using the word","s":["three","close","synonyms"],"n":"one short usage note: tone, common collocation, or a word it is confused with","g":"closest German equivalent(s); nouns with der/die/das","ge":"the example sentence translated naturally into German"}`,{modelTier:'quick'});
     $('a-p').value=r.p||'';$('a-d').value=r.d||'';$('a-e').value=r.e||'';$('a-s').value=(r.s||[]).join(', ');$('a-n').value=r.n||'';$('a-g').value=r.g||'';$('a-ge').value=r.ge||'';st.textContent='Check it, then add.'}
   catch(e){st.textContent='Could not reach Claude; fill the fields yourself.'}$('a-ai').disabled=false};
-$('addf').onsubmit=e=>{e.preventDefault();const w=$('a-w').value.trim().toLowerCase();if(!w||!$('a-d').value.trim())return;
+$('addf').onsubmit=e=>{e.preventDefault();const w=isDe()?$('a-w').value.trim():$('a-w').value.trim().toLowerCase();if(!w||!$('a-d').value.trim())return;
   if(find(w)){$('a-st').textContent='That word is already in your list.';return}
-  S.custom.push({w,p:$('a-p').value.trim()||'word',d:$('a-d').value.trim(),e:$('a-e').value.trim(),s:$('a-s').value.split(',').map(s=>s.trim()).filter(Boolean),n:$('a-n').value.trim(),g:$('a-g').value.trim(),ge:$('a-ge').value.trim(),t:'my words',mine:true});
+  S.custom.push({w,p:$('a-p').value.trim()||'word',d:$('a-d').value.trim(),e:$('a-e').value.trim(),s:$('a-s').value.split(',').map(s=>s.trim()).filter(Boolean),n:$('a-n').value.trim(),g:$('a-g').value.trim(),ge:$('a-ge').value.trim(),t:'my words',mine:true,...(isDe()?{lang:'de',g:'',ge:''}:{})});
   save();e.target.reset();$('a-st').textContent='Added: it will appear in your next review.';bank();figs()};
 $('io-copy').onclick=async()=>{const t=JSON.stringify(S);$('io').value=t;if(APP){try{APP.copy(t);$('io-st').textContent='Backup copied.';return}catch(e){}}try{await navigator.clipboard.writeText(t);$('io-st').textContent='Backup copied.'}catch(e){$('io-st').textContent='Select the text above and copy it.'}};
 $('io-load').onclick=()=>{try{const j=JSON.parse($('io').value);if(j.v!==1||typeof j.cards!=='object')throw 0;S=Object.assign(fresh(),j);save();all_();$('io-st').textContent='Progress restored.'}catch(e){$('io-st').textContent='That text is not a Word Lab backup.'}};
@@ -384,8 +422,8 @@ let armed=false;$('io-reset').onclick=()=>{if(!armed){armed=true;$('io-reset').t
 
 /* ---------- progress ---------- */
 function progress(){const n=[0,0,0,0];all().forEach(x=>n[stage(x.w)]++);const tot=Object.values(S.log).reduce((a,b)=>a+b,0);
-  $('p-stats').innerHTML=[[n[3],'mastered (3+ weeks)'],[n[1]+n[2],'learning'],[n[0],'not started'],[streak(),'day streak'],[tot,'reviews in total']].map(([b,s])=>`<div><b>${b}</b><span class="mut">${s}</span></div>`).join('');
-  $('p-cells').innerHTML=all().slice().sort((a,b)=>stage(b.w)-stage(a.w)||a.w.localeCompare(b.w)).map(x=>`<i style="background:var(--s${stage(x.w)})" title="${esc(x.w)}: ${STG[stage(x.w)]}"></i>`).join('');
+  $('p-stats').innerHTML=[[n[3],'mastered (3+ weeks)'],[n[1]+n[2],'learning'],[n[0],'not started'],[streak(),'day streak'],[tot,'reviews in total'],[gLearned()+' / '+GR.length,'grammar topics learned']].map(([b,s])=>`<div><b>${b}</b><span class="mut">${s}</span></div>`).join('');
+  $('p-cells').innerHTML=all().slice().sort((a,b)=>stage(b.w)-stage(a.w)||bareKey(a.w).localeCompare(bareKey(b.w))).map(x=>`<i style="background:var(--s${stage(x.w)})" title="${esc(x.w)}: ${STG[stage(x.w)]}"></i>`).join('');
   $('p-key').innerHTML=STG.map((s,i)=>`<span><i class="dot" style="background:var(--s${i})"></i>${s} ${n[i]}</span>`).join('');
   const days=[...Array(30)].map((_,i)=>addDays(today(),i-29));const mx=Math.max(10,...days.map(d=>S.log[d]||0));const sum30=days.reduce((a,d)=>a+(S.log[d]||0),0);
   $('p-bars').innerHTML=days.map(d=>{const v=S.log[d]||0;return `<i class="${v?'':'z'}" style="height:${Math.max(2,v/mx*100)}%" title="${d}: ${v} reviews"></i>`}).join('');
@@ -396,7 +434,7 @@ $('p-new').onchange=e=>{S.newPer=+e.target.value;save();figs()};
 /* ---------- phone reminders (Android app only) ---------- */
 function syncPhone(){if(!window.AndroidApp||!window.AndroidApp.syncSchedule)return;
   const days=Object.keys(S.log).filter(k=>S.log[k]>0).sort();
-  try{window.AndroidApp.syncSchedule(JSON.stringify({due:Object.values(S.cards).map(c=>c.due),unstarted:all().filter(x=>!S.cards[x.w]).length,newPer:S.newPer,newDay:S.newDay.d,newUsed:S.newDay.n,last:days[days.length-1]||''}))}catch(e){}}
+  try{window.AndroidApp.syncSchedule(JSON.stringify({due:Object.values(S.cards).map(c=>c.due),unstarted:all().filter(x=>!S.cards[x.w]).length,newPer:S.newPer,newDay:ND().d,newUsed:ND().n,last:days[days.length-1]||''}))}catch(e){}}
 function remUI(){const A=window.AndroidApp;if(!A||!A.getReminder)return;let r;try{r=JSON.parse(A.getReminder())}catch(e){return}
   $('rem').hidden=false;$('r-on').checked=r.on;$('r-time').value=pad(r.hour)+':'+pad(r.min);$('r-time').disabled=!r.on;$('r-test').disabled=!r.on;
   $('r-st').textContent=!r.on?'Reminders are off.':!r.allowed?'Notifications are blocked for Word Lab. Allow them in your phone settings to get reminders.':'Every day at '+$('r-time').value+', only when words are due or new words are waiting.'}
@@ -405,15 +443,57 @@ window.onReminderChange=remUI;
 $('r-on').onchange=remSet;$('r-time').onchange=remSet;
 $('r-test').onclick=()=>{syncPhone();try{window.AndroidApp.testReminder()}catch(e){}$('r-st').textContent='Test sent: check your notifications. If none appeared, allow notifications for Word Lab in phone settings.'};
 
+/* ---------- grammar ---------- */
+const GR=(window.GRAMMAR||[]);const LV=['A1','A2','B1','B2','C1','C2'];
+const LVN={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper intermediate',C1:'Advanced',C2:'Mastery'};
+const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const gLearned=l=>GR.filter(g=>(!l||g.l===l)&&S.gram[g.id]).length;
+let gShown='',gAns={};
+function grammar(){if(!GR.length){$('g-topic').innerHTML='<p class="mut">Grammar lessons could not be loaded.</p>';return}
+  if(!LV.includes(S.gLv))S.gLv='A1';
+  let g=GR.find(x=>x.id===S.gCur);if(!g||g.l!==S.gLv){g=GR.find(x=>x.l===S.gLv&&!S.gram[x.id])||GR.find(x=>x.l===S.gLv);S.gCur=g.id}
+  $('g-lv').innerHTML=LV.map(l=>`<button data-lv="${l}" aria-pressed="${l===S.gLv}">${l}<small>${gLearned(l)} / ${GR.filter(x=>x.l===l).length}</small></button>`).join('');
+  const L=GR.filter(x=>x.l===S.gLv);const n=gLearned(S.gLv);
+  $('g-side').innerHTML=`<h3>${S.gLv} · ${LVN[S.gLv]}</h3><div class="meter"><i style="width:${Math.round(n/L.length*100)}%"></i></div><p class="mut">${n} of ${L.length} topics learned · ${gLearned()} of ${GR.length} in total</p>
+   <div class="glist" style="margin-top:12px">${L.map((x,i)=>`<button data-gt="${x.id}" aria-current="${x.id===g.id}"><span>${i+1}. ${esc(x.t)}</span>${S.gram[x.id]?'<span class="ok" aria-label="learned">✓</span>':''}</button>`).join('')}</div>`;
+  if(gShown===g.id&&$('g-topic').firstChild)return gFoot(g);
+  gShown=g.id;gAns={};const i=L.indexOf(g);
+  $('g-topic').innerHTML=`<p class="mut">${g.l} · ${LVN[g.l]} · topic ${i+1} of ${L.length}</p>
+   <div class="hw"><h2 style="font-size:clamp(28px,5vw,40px)">${esc(g.t)}</h2></div><p class="def">${md(g.s)}</p>
+   ${g.x.map(t=>`<p style="margin:0">${md(t)}</p>`).join('')}
+   ${g.tb?`<div class="gt"><table lang="de"><thead><tr>${g.tb.h.map(h=>`<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${g.tb.r.map(r=>`<tr>${r.map(c=>`<td>${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+   ${g.r&&g.r.length?`<h3 class="q">Rules to remember</h3><ul class="gr">${g.r.map(t=>`<li>${md(t)}</li>`).join('')}</ul>`:''}
+   <h3 class="q">Examples</h3><div class="gex">${g.e.map(([de,en])=>`<div><b lang="de">${esc(de)}</b><button data-sayde="${esc(de)}" aria-label="Listen">Anhören</button><span>${esc(en)}</span></div>`).join('')}</div>
+   <h3 class="q">Practice</h3>${g.q.map((q,qi)=>`<div class="gq" data-qi="${qi}"><p lang="de"><b>${qi+1}.</b> ${md(q.q)}</p><div class="opts">${shuffle(q.o.map((t,oi)=>({t,oi}))).map(o=>`<button data-oi="${o.oi}">${esc(o.t)}</button>`).join('')}</div><p class="mut" aria-live="polite"></p></div>`).join('')}
+   <div id="g-foot"></div>`;gFoot(g)}
+function gFoot(g){const L=GR.filter(x=>x.l===g.l);const i=L.indexOf(g);const nx=L[i+1]||GR[GR.indexOf(g)+1];const done=Object.keys(gAns).length,right=Object.values(gAns).filter(Boolean).length;
+  $('g-foot').innerHTML=`${done===g.q.length?`<div class="fb ${right===done?'good':'meh'}"><b>${right} of ${done} right.</b> ${right===done?'Marked as learned.':'Read the rules again, then try the next topic or come back later.'}</div>`:''}
+   <div class="acts" style="margin-top:12px"><button id="g-mark" ${S.gram[g.id]?'':'class="pri"'}>${S.gram[g.id]?'Mark as not learned':'Mark as learned'}</button>${nx?`<button id="g-next" ${S.gram[g.id]?'class="pri"':''}>Next: ${esc(nx.t)}</button>`:''}</div>`;
+  $('g-mark').onclick=()=>{if(S.gram[g.id])delete S.gram[g.id];else S.gram[g.id]=1;save();grammar()};
+  if(nx)$('g-next').onclick=()=>{S.gLv=nx.l;S.gCur=nx.id;save();grammar();$('g-topic').scrollIntoView({block:'start'})}}
+$('v-grammar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lv){S.gLv=b.dataset.lv;S.gCur='';save();grammar();return}
+  if(b.dataset.gt){S.gCur=b.dataset.gt;save();grammar();if(matchMedia('(max-width:860px)').matches)$('g-topic').scrollIntoView({block:'start'});return}
+  if(b.dataset.oi!=null){const box=b.closest('.gq');const qi=+box.dataset.qi;if(qi in gAns)return;const g=GR.find(x=>x.id===S.gCur);const q=g.q[qi];const ok=+b.dataset.oi===0;gAns[qi]=ok;
+    box.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.dataset.oi==='0')x.classList.add('right');else if(x===b)x.classList.add('wrong')});
+    box.querySelector('p.mut').innerHTML=`<b>${ok?'Right.':'Not quite.'}</b> ${md(q.w)}`;
+    if(Object.keys(gAns).length===g.q.length&&Object.values(gAns).every(Boolean)){S.gram[g.id]=1;save()}
+    grammar()}});
+
 /* ---------- routing ---------- */
-const V=['review','quiz','use','bank','progress'];
+const V=['review','quiz','use','bank','grammar','progress'];
 function route(){const h=(location.hash||'#review').slice(1);const v=V.includes(h)?h:'review';
   V.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='progress'){progress();remUI()}}
-function all_(){figs();route();hist()}
+  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='grammar')grammar();if(v==='progress'){progress();remUI()}}
+function deckUI(){const de=isDe();document.querySelectorAll('[data-deck]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.deck===S.deck)));
+  $('sub').textContent=de?'Learn German words and phrases with their English meanings, then use them in your own sentences.':'Learn precise English words, with German alongside, then prove it by using them.';
+  $('a-w').lang=de?'de':'en';$('a-w').previousElementSibling.textContent=de?'German word (nouns with der/die/das)':'Word';$('a-d').previousElementSibling.textContent=de?'English meaning':'Meaning';
+  document.querySelectorAll('#a-s,#a-g,#a-ge').forEach(i=>{i.hidden=de;i.previousElementSibling.hidden=de});$('u-text').placeholder=de?'Schreib einen Satz auf Deutsch, am besten über dein eigenes Leben.':'Make it about your own life or work: that is what makes it stick.';themes()}
+document.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>{if(S.deck===b.dataset.deck)return;S.deck=b.dataset.deck;save();QZ=null;uw=null;cur=null;lastW='';sess={done:0,start:0};$('b-q').value='';all_()});
+function all_(){deckUI();figs();route();hist()}
 window.addEventListener('hashchange',route);
-$('u-check').onclick=check;$('u-next').onclick=pickUse;$('u-say').onclick=()=>uw&&say(uw.w);
+$('u-check').onclick=check;$('u-next').onclick=pickUse;$('u-say').onclick=()=>uw&&sayW(uw);
 if(APP)syncEl.textContent='Progress saved on this phone';
 useMode();all_();syncPhone();
 

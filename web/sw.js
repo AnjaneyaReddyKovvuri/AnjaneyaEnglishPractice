@@ -1,8 +1,8 @@
 // Word Lab service worker: makes the site installable and usable offline.
 // Same-origin files: network first (so updates arrive), cache as fallback.
 // Fonts from Google: cache first.
-const CACHE = 'wordlab-v5';
-const CORE = ['./', 'index.html', 'words.js', 'manifest.webmanifest',
+const CACHE = 'wordlab-v7';
+const CORE = ['./', 'index.html', 'words.js', 'words-de.js', 'grammar-de.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => {
