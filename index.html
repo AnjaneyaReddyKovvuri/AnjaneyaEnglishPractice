@@ -117,6 +117,18 @@ footer{color:var(--mut);font-size:14px}
 .deck{display:flex;border:1px solid rgba(255,255,255,.7);border-radius:10px;overflow:hidden;align-self:center}
 .deck button{background:transparent;color:#fff;border:0;border-radius:0;min-height:44px;padding:8px 16px}
 .deck button[aria-pressed=true]{background:#fff;color:#a3182f}
+.lv{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.lv button{min-width:64px}.lv button small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.lv button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}.lv button[aria-pressed=true] small{color:#fff;opacity:.85}
+.gt{overflow-x:auto}.gt table{border-collapse:collapse;width:100%;font-size:15px}
+.gt th,.gt td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}.gt th{background:var(--soft);font-weight:700}
+.gr{margin:0;padding-left:20px;display:grid;gap:6px}
+.gex{display:grid;gap:10px}.gex div{border-left:3px solid var(--s1);padding-left:12px}.gex b{font-weight:600}.gex span{display:block;color:var(--mut);font-size:15px}
+.gex button{min-height:32px;padding:2px 10px;font-size:13px;margin-left:8px}
+.gq{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px}.gq p{margin:0}
+.glist{display:grid;gap:6px}.glist button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.glist button[aria-current=true]{border-color:var(--band);box-shadow:inset 4px 0 0 var(--band)}.glist .ok{color:var(--ok);font-weight:700}
+.entry h3.q{font-size:19px;font-weight:700;margin-top:8px}
 .de{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .deh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .deh b{font:700 22px/1.2 Literata,Georgia,serif}
@@ -134,7 +146,7 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
   <button id="install" class="inst" hidden>Install app</button>
 </div></header>
 <nav aria-label="Sections"><div class="wrap" id="tabs">
-  <a href="#review">Review</a><a href="#quiz">Quiz</a><a href="#use">Use it</a><a href="#bank">Word bank</a><a href="#progress">Progress</a>
+  <a href="#review">Review</a><a href="#quiz">Quiz</a><a href="#use">Use it</a><a href="#bank">Word bank</a><a href="#grammar">Grammar</a><a href="#progress">Progress</a>
 </div></nav>
 <main class="band"><div class="wrap">
   <section class="view" id="v-review"><div class="grid">
@@ -195,6 +207,11 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
     </div>
   </section>
 
+  <section class="view" id="v-grammar">
+    <div class="lv" id="g-lv" role="group" aria-label="Level"></div>
+    <div class="grid"><article class="entry" id="g-topic" lang="en"></article><aside class="panel" id="g-side"></aside></div>
+  </section>
+
   <section class="view" id="v-progress">
     <div class="stats" id="p-stats"></div>
     <div class="two">
@@ -216,6 +233,7 @@ button.link{border:0;background:none;padding:4px 0;min-height:32px;color:var(--a
 
 <script src="words.js"></script>
 <script src="words-de.js"></script>
+<script src="grammar-de.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -228,7 +246,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const BASE=(window.WORDS||[]);
 const BASE_DE=(window.DE_WORDS||[]);BASE_DE.forEach(x=>x.lang='de');
 const KEY='wordlab-v1';
-const fresh=()=>({v:1,deck:'en',newDayDe:{d:'',n:0},cards:{},custom:[],log:{},newDay:{d:'',n:0},quiz:{r:0,t:0},sent:[],newPer:10,de:true,updated:0});
+const fresh=()=>({v:1,deck:'en',gram:{},gLv:'A1',gCur:'',newDayDe:{d:'',n:0},cards:{},custom:[],log:{},newDay:{d:'',n:0},quiz:{r:0,t:0},sent:[],newPer:10,de:true,updated:0});
 const deOn=()=>S.de!==false;
 let S=fresh();
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S=Object.assign(fresh(),j)}catch(e){}
@@ -404,7 +422,7 @@ let armed=false;$('io-reset').onclick=()=>{if(!armed){armed=true;$('io-reset').t
 
 /* ---------- progress ---------- */
 function progress(){const n=[0,0,0,0];all().forEach(x=>n[stage(x.w)]++);const tot=Object.values(S.log).reduce((a,b)=>a+b,0);
-  $('p-stats').innerHTML=[[n[3],'mastered (3+ weeks)'],[n[1]+n[2],'learning'],[n[0],'not started'],[streak(),'day streak'],[tot,'reviews in total']].map(([b,s])=>`<div><b>${b}</b><span class="mut">${s}</span></div>`).join('');
+  $('p-stats').innerHTML=[[n[3],'mastered (3+ weeks)'],[n[1]+n[2],'learning'],[n[0],'not started'],[streak(),'day streak'],[tot,'reviews in total'],[gLearned()+' / '+GR.length,'grammar topics learned']].map(([b,s])=>`<div><b>${b}</b><span class="mut">${s}</span></div>`).join('');
   $('p-cells').innerHTML=all().slice().sort((a,b)=>stage(b.w)-stage(a.w)||bareKey(a.w).localeCompare(bareKey(b.w))).map(x=>`<i style="background:var(--s${stage(x.w)})" title="${esc(x.w)}: ${STG[stage(x.w)]}"></i>`).join('');
   $('p-key').innerHTML=STG.map((s,i)=>`<span><i class="dot" style="background:var(--s${i})"></i>${s} ${n[i]}</span>`).join('');
   const days=[...Array(30)].map((_,i)=>addDays(today(),i-29));const mx=Math.max(10,...days.map(d=>S.log[d]||0));const sum30=days.reduce((a,d)=>a+(S.log[d]||0),0);
@@ -425,12 +443,49 @@ window.onReminderChange=remUI;
 $('r-on').onchange=remSet;$('r-time').onchange=remSet;
 $('r-test').onclick=()=>{syncPhone();try{window.AndroidApp.testReminder()}catch(e){}$('r-st').textContent='Test sent: check your notifications. If none appeared, allow notifications for Word Lab in phone settings.'};
 
+/* ---------- grammar ---------- */
+const GR=(window.GRAMMAR||[]);const LV=['A1','A2','B1','B2','C1','C2'];
+const LVN={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper intermediate',C1:'Advanced',C2:'Mastery'};
+const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const gLearned=l=>GR.filter(g=>(!l||g.l===l)&&S.gram[g.id]).length;
+let gShown='',gAns={};
+function grammar(){if(!GR.length){$('g-topic').innerHTML='<p class="mut">Grammar lessons could not be loaded.</p>';return}
+  if(!LV.includes(S.gLv))S.gLv='A1';
+  let g=GR.find(x=>x.id===S.gCur);if(!g||g.l!==S.gLv){g=GR.find(x=>x.l===S.gLv&&!S.gram[x.id])||GR.find(x=>x.l===S.gLv);S.gCur=g.id}
+  $('g-lv').innerHTML=LV.map(l=>`<button data-lv="${l}" aria-pressed="${l===S.gLv}">${l}<small>${gLearned(l)} / ${GR.filter(x=>x.l===l).length}</small></button>`).join('');
+  const L=GR.filter(x=>x.l===S.gLv);const n=gLearned(S.gLv);
+  $('g-side').innerHTML=`<h3>${S.gLv} · ${LVN[S.gLv]}</h3><div class="meter"><i style="width:${Math.round(n/L.length*100)}%"></i></div><p class="mut">${n} of ${L.length} topics learned · ${gLearned()} of ${GR.length} in total</p>
+   <div class="glist" style="margin-top:12px">${L.map((x,i)=>`<button data-gt="${x.id}" aria-current="${x.id===g.id}"><span>${i+1}. ${esc(x.t)}</span>${S.gram[x.id]?'<span class="ok" aria-label="learned">✓</span>':''}</button>`).join('')}</div>`;
+  if(gShown===g.id&&$('g-topic').firstChild)return gFoot(g);
+  gShown=g.id;gAns={};const i=L.indexOf(g);
+  $('g-topic').innerHTML=`<p class="mut">${g.l} · ${LVN[g.l]} · topic ${i+1} of ${L.length}</p>
+   <div class="hw"><h2 style="font-size:clamp(28px,5vw,40px)">${esc(g.t)}</h2></div><p class="def">${md(g.s)}</p>
+   ${g.x.map(t=>`<p style="margin:0">${md(t)}</p>`).join('')}
+   ${g.tb?`<div class="gt"><table lang="de"><thead><tr>${g.tb.h.map(h=>`<th>${md(h)}</th>`).join('')}</tr></thead><tbody>${g.tb.r.map(r=>`<tr>${r.map(c=>`<td>${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+   ${g.r&&g.r.length?`<h3 class="q">Rules to remember</h3><ul class="gr">${g.r.map(t=>`<li>${md(t)}</li>`).join('')}</ul>`:''}
+   <h3 class="q">Examples</h3><div class="gex">${g.e.map(([de,en])=>`<div><b lang="de">${esc(de)}</b><button data-sayde="${esc(de)}" aria-label="Listen">Anhören</button><span>${esc(en)}</span></div>`).join('')}</div>
+   <h3 class="q">Practice</h3>${g.q.map((q,qi)=>`<div class="gq" data-qi="${qi}"><p lang="de"><b>${qi+1}.</b> ${md(q.q)}</p><div class="opts">${shuffle(q.o.map((t,oi)=>({t,oi}))).map(o=>`<button data-oi="${o.oi}">${esc(o.t)}</button>`).join('')}</div><p class="mut" aria-live="polite"></p></div>`).join('')}
+   <div id="g-foot"></div>`;gFoot(g)}
+function gFoot(g){const L=GR.filter(x=>x.l===g.l);const i=L.indexOf(g);const nx=L[i+1]||GR[GR.indexOf(g)+1];const done=Object.keys(gAns).length,right=Object.values(gAns).filter(Boolean).length;
+  $('g-foot').innerHTML=`${done===g.q.length?`<div class="fb ${right===done?'good':'meh'}"><b>${right} of ${done} right.</b> ${right===done?'Marked as learned.':'Read the rules again, then try the next topic or come back later.'}</div>`:''}
+   <div class="acts" style="margin-top:12px"><button id="g-mark" ${S.gram[g.id]?'':'class="pri"'}>${S.gram[g.id]?'Mark as not learned':'Mark as learned'}</button>${nx?`<button id="g-next" ${S.gram[g.id]?'class="pri"':''}>Next: ${esc(nx.t)}</button>`:''}</div>`;
+  $('g-mark').onclick=()=>{if(S.gram[g.id])delete S.gram[g.id];else S.gram[g.id]=1;save();grammar()};
+  if(nx)$('g-next').onclick=()=>{S.gLv=nx.l;S.gCur=nx.id;save();grammar();$('g-topic').scrollIntoView({block:'start'})}}
+$('v-grammar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lv){S.gLv=b.dataset.lv;S.gCur='';save();grammar();return}
+  if(b.dataset.gt){S.gCur=b.dataset.gt;save();grammar();if(matchMedia('(max-width:860px)').matches)$('g-topic').scrollIntoView({block:'start'});return}
+  if(b.dataset.oi!=null){const box=b.closest('.gq');const qi=+box.dataset.qi;if(qi in gAns)return;const g=GR.find(x=>x.id===S.gCur);const q=g.q[qi];const ok=+b.dataset.oi===0;gAns[qi]=ok;
+    box.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.dataset.oi==='0')x.classList.add('right');else if(x===b)x.classList.add('wrong')});
+    box.querySelector('p.mut').innerHTML=`<b>${ok?'Right.':'Not quite.'}</b> ${md(q.w)}`;
+    if(Object.keys(gAns).length===g.q.length&&Object.values(gAns).every(Boolean)){S.gram[g.id]=1;save()}
+    grammar()}});
+
 /* ---------- routing ---------- */
-const V=['review','quiz','use','bank','progress'];
+const V=['review','quiz','use','bank','grammar','progress'];
 function route(){const h=(location.hash||'#review').slice(1);const v=V.includes(h)?h:'review';
   V.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='progress'){progress();remUI()}}
+  if(v==='review')review();if(v==='quiz')quiz();if(v==='use'&&!uw)pickUse();if(v==='bank')bank();if(v==='grammar')grammar();if(v==='progress'){progress();remUI()}}
 function deckUI(){const de=isDe();document.querySelectorAll('[data-deck]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.deck===S.deck)));
   $('sub').textContent=de?'Learn German words and phrases with their English meanings, then use them in your own sentences.':'Learn precise English words, with German alongside, then prove it by using them.';
   $('a-w').lang=de?'de':'en';$('a-w').previousElementSibling.textContent=de?'German word (nouns with der/die/das)':'Word';$('a-d').previousElementSibling.textContent=de?'English meaning':'Meaning';
